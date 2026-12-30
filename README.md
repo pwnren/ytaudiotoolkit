@@ -2,6 +2,8 @@
 
 A cross-platform conversion of the original Python/Tkinter YouTube Audio Toolkit v1.0. A Go program serves a private, loopback-only interface in your default browser; there is no remote web application, cloud account or hosted service. The Go app delegates permitted audio retrieval and conversion to yt-dlp and FFmpeg. No Python interpreter is required when using the bundled-install standalone yt-dlp executable.
 
+![YouTube Audio Toolkit screenshot](yttool.png)
+
 ## Debian 13 (amd64 or arm64)
 
 Extract this archive. Open a terminal in the extracted folder and run:
