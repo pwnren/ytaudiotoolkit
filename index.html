@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Audio Toolkit</title>
+<style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#19232e;--border:#334253;--text:#eef3f9;--muted:#a6b5c6;--accent:#67d0c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:15px}main{max-width:1040px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}h1{font-size:26px;margin:0;letter-spacing:-.6px}h2{font-size:16px;margin:0 0 13px;font-weight:650}p{margin:0;color:var(--muted)}.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}.full{grid-column:1/-1}label{display:block;font-weight:550;font-size:13px;margin:12px 0 6px}textarea,input,select{font:inherit;width:100%;background:#111b25;border:1px solid #435265;border-radius:8px;color:var(--text);padding:10px}textarea{height:191px;resize:vertical;line-height:1.5}textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.row input{flex:1;min-width:160px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.check{display:flex;align-items:flex-start;gap:9px;margin:13px 0;color:var(--text);font-weight:400;font-size:13px}.check input{width:17px;height:17px;accent-color:var(--accent);flex:none;margin:1px 0 0}button{font:inherit;font-weight:600;background:#293b4b;border:1px solid #465b6f;border-radius:8px;color:var(--text);padding:10px 14px;cursor:pointer}button:hover:not(:disabled){background:#3b515f}button.primary{background:var(--accent);color:#102421;border-color:var(--accent)}button.primary:hover:not(:disabled){background:#91e5d7}button:disabled{opacity:.5;cursor:not-allowed}.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.counts{font-variant-numeric:tabular-nums;color:var(--muted)}progress{appearance:none;width:100%;height:12px;margin:12px 0;border-radius:9px;overflow:hidden;background:#293745;border:none}progress::-webkit-progress-bar{background:#293745}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:var(--accent)}pre{background:#0c131b;border:1px solid #2c3947;border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;height:225px;overflow:auto;margin:0;font:12px/1.6 ui-monospace,monospace;color:#e1eaf2}.caption{font-size:12px;color:var(--muted);margin-top:8px}.error{color:#ffc2ae;font-size:13px;min-height:20px;margin-top:10px}@media(max-width:720px){main{padding:15px}.layout{grid-template-columns:1fr}.full{grid-column:auto}h1{font-size:22px}}
+</style></head>
+<body><main>
+<header><div><h1>YouTube Audio Toolkit</h1><p>Batch audio downloader · MP3 and M4A</p></div><button id="quit">Quit</button></header>
+<div class="layout">
+<section class="card"><h2>Video links</h2><label for="links">HTTPS YouTube links · one per line</label><textarea id="links" placeholder="Paste YouTube links here"></textarea><div class="row"><button id="paste">Paste links</button><button id="import">Import .txt</button><button id="clear">Clear</button><input type="file" id="file" accept=".txt,text/plain" hidden></div></section>
+<section class="card"><h2>Audio settings</h2><label for="folder">Destination folder</label><div class="row" style="margin-top:0"><input id="folder" placeholder="Enter full folder path"><button id="open">Open</button></div><div class="two"><div><label for="format">Format</label><select id="format"><option value="mp3">MP3</option><option value="m4a">M4A</option></select></div><div><label for="quality">Quality target</label><select id="quality"><option>64K</option><option>96K</option><option selected>128K</option><option>192K</option><option>256K</option><option>320K</option></select></div></div>
+<label class="check"><input id="playlist" type="checkbox">Download entire playlists</label>
+<label class="check"><input id="archive" type="checkbox" checked>Skip previously downloaded videos</label>
+<label class="check"><input id="consent" type="checkbox">I have permission to download this content.</label>
+<div class="row"><button class="primary" id="start">Download audio</button><button id="stop" disabled>Stop</button></div><div id="error" class="error" role="alert"></div></section>
+<section class="card full"><div class="status"><h2 id="status" style="margin:0">Ready</h2><span class="counts" id="counts">0 / 0 links</span></div><progress id="progress" max="1" value="0" aria-label="Completed links"></progress><pre id="log" aria-label="Download log">Waiting for a download…</pre><p class="caption">Progress counts submitted links, not videos inside playlists. Review individual errors in the log.</p></section>
+</div></main>
+<script>
+const token="__SESSION_TOKEN__", $=id=>document.getElementById(id);
+let initialized=false, polling=false, quitting=false, lastLog="";
+async function api(path, data) {
+ const options={headers:{"X-Session-Token":token}};
+ if(data!==undefined){options.method="POST";options.headers["Content-Type"]="application/json";options.body=JSON.stringify(data)}
+ const response=await fetch("/api/"+path,options);
+ if(!response.ok){let message="Request failed";try{message=(await response.json()).error||message}catch{}throw Error(message)}
+ return response.json()
+}
+function error(message){$("error").textContent=message||""}
+function render(s){
+ if(!initialized){$("folder").value=s.folder;initialized=true}
+ $("status").textContent=s.message;
+ $("counts").textContent=s.done+" / "+s.total+" links · "+s.success+" succeeded · "+s.failed+" failed";
+ $("progress").max=s.total||1;$("progress").value=s.done;
+ const content=s.log.length?s.log.join("\n"):"Waiting for a download…";
+ if(content!==lastLog){const p=$("log"),atBottom=p.scrollHeight-p.scrollTop-p.clientHeight<35;p.textContent=content;if(atBottom)p.scrollTop=p.scrollHeight;lastLog=content}
+ $("start").disabled=s.busy;$("stop").disabled=!s.busy;
+}
+async function poll(){if(polling||quitting)return;polling=true;try{render(await api("status"))}catch(e){error("Connection lost. Relaunch the application if needed.")}finally{polling=false}}
+$("start").onclick=async()=>{error("");$("start").disabled=true;try{await api("start",{links:$("links").value,folder:$("folder").value,format:$("format").value,quality:$("quality").value,playlist:$("playlist").checked,archive:$("archive").checked,consent:$("consent").checked});await poll()}catch(e){error(e.message);$("start").disabled=false}};
+$("stop").onclick=async()=>{try{await api("stop",{});await poll()}catch(e){error(e.message)}};
+$("open").onclick=async()=>{try{await api("open",{folder:$("folder").value})}catch(e){error(e.message)}};
+$("paste").onclick=async()=>{try{const t=await navigator.clipboard.readText();$("links").value+=($("links").value?"\n":"")+t}catch{error("Paste into the text field with Ctrl+V.")}};
+$("import").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];if(f){if(f.size>1024*1024){error("Text file is too large.");return}$("links").value+=($("links").value?"\n":"")+await f.text()}$("file").value=""};
+$("clear").onclick=()=>{$("links").value="";error("")};
+$("quit").onclick=async()=>{if(!$("stop").disabled&&!confirm("Stop the current batch and quit?"))return;try{await api("quit",{});quitting=true;$("status").textContent="Application closed";for(const b of document.querySelectorAll("button"))b.disabled=true}catch(e){error(e.message)}};
+poll();setInterval(poll,600);
+</script></body></html>
