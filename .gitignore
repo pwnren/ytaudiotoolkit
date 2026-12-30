@@ -1,0 +1,7 @@
+# Downloaded dependencies
+/bin/*
+!/bin/.gitkeep
+
+# Compiled applications
+/youtube-audio-toolkit
+*.exe
