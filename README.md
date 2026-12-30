@@ -1,4 +1,4 @@
-# YouTube Audio Toolkit — Go edition
+# YouTube Audio Toolkit 
 
 A cross-platform conversion of the original Python/Tkinter YouTube Audio Toolkit v1.0. A Go program serves a private, loopback-only interface in your default browser; there is no remote web application, cloud account or hosted service. The Go app delegates permitted audio retrieval and conversion to yt-dlp and FFmpeg. No Python interpreter is required when using the bundled-install standalone yt-dlp executable.
 
@@ -36,15 +36,7 @@ Later, double-click Launch-Windows.bat. Update-Windows.bat updates yt-dlp.
 
 A full folder path replaces the original native Browse dialog; browser security prevents reliably selecting arbitrary local destination paths. Open launches the chosen folder in the system file manager. Progress counts links, not individual playlist videos. Review logs for item-level failures. The app will not overwrite existing output files.
 
-## Dependencies and development
-
-Go 1.22+, FFmpeg and FFprobe, yt-dlp, Deno (recommended). No third-party Go libraries. For development, install the dependencies in PATH or place standalone yt-dlp and Deno in bin/ next to your compiled executable:
-
-```bash
-go test ./...
-go build -o youtube-audio-toolkit .
-./youtube-audio-toolkit
-```
+## Dependencies
 
 The launcher binds an ephemeral port on 127.0.0.1 and verifies a random session token and Host header on API calls. It does not request account credentials or browser cookies.
 
